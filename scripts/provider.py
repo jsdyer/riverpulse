@@ -152,7 +152,8 @@ def river(secret, today):
 NSW_KEYS = ('NSW_WATER_API_KEY', 'NSW_WATER_API_SECRET')
 NSW_GATEWAY = 'https://api.onegov.nsw.gov.au'
 NSW_DAMS = NSW_GATEWAY + '/waternsw-waterinsights/v1/dams'
-NSW_NAMES = ('Carcoar', 'Wyangala', 'Burrendong')
+NSW_NAMES = ('Carcoar', 'Wyangala', 'Burrendong', 'Burrinjuck', 'Copeton', 'Keepit',
+             'Split Rock', 'Glenbawn', 'Chaffey', 'Pindari', 'Windamere', 'Blowering')
 
 
 def nsw(key, secret, today):
@@ -174,6 +175,8 @@ def nsw(key, secret, today):
     for name in NSW_NAMES:
         matches = [d for d in directory
                    if d['dam_name'].lower().strip().removesuffix(' dam') == name.lower()]
+        if not matches:
+            continue
         if len(matches) != 1:
             print('WaterNSW directory match count for', name, len(matches))
             raise ValueError('missing or ambiguous dam')
@@ -205,7 +208,9 @@ def nsw(key, secret, today):
             if len(dates_with_values) < 22 or max(dates_with_values) < (last-timedelta(days=31)).isoformat():
                 print('WaterNSW coverage check failed for', name, len(dates_with_values), 'months')
                 raise ValueError('incomplete or stale series')
-    if len({dam['id'] for dam in dams}) != len(dams):
+        if len(dams) == 3:
+            break
+    if len(dams) != 3 or len({dam['id'] for dam in dams}) != len(dams):
         raise ValueError('duplicate dam')
     data = dict(source='https://api.nsw.gov.au/Product/Index/26', credit='© State of New South Wales through WaterNSW',
                 start=start.isoformat(), endExclusive=end.isoformat(), dams=dams, rows=sorted(rows))
