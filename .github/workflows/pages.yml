@@ -86,7 +86,9 @@ jobs:
           python3 -m pip install -r tests/browser-requirements.txt
           python3 -m playwright install --with-deps chromium
       - name: Check application in a browser
-        run: python3 tests/browser_smoke.py
+        run: |
+          python3 tests/browser_smoke.py
+          python3 tests/provider_browser.py
       - name: Save browser screenshots
         if: always()
         uses: actions/upload-artifact@v4

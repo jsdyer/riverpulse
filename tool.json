@@ -9,7 +9,11 @@
     "Canada",
     "ECCC",
     "water",
-    "history"
+    "history",
+    "Norway",
+    "NVE",
+    "Urula",
+    "daily discharge"
   ],
   "icon": "map",
   "url": "/riverpulse/",
@@ -18,7 +22,7 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "Search ECCC's station catalogue, explore retained Canadian gauge observations, or fetch recent readings and historical daily means for any station.",
+    "detail": "Explore ECCC gauges in Canada and compare daily discharge at the NVE Urula station in Norway by calendar date.",
     "cadence": "Daily"
   }
 }

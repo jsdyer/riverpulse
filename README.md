@@ -8,6 +8,8 @@ River Pulse starts with real captures for the Nicomekl River in Langley, the Fra
 Save a JSON receipt to reopen later, export the station's observations as CSV, or import a receipt into the current tab. Dated published captures can be compared for changed values and qualifiers at overlapping observation times. A first capture establishes a record; it does not invent earlier history. Use the linked official station for source context. Water levels are not comparable flood-risk scores across stations.
 
 To expand the automatically collected stations, edit `stationIds` and `defaultStation` in `web/config.json`; no code or API key is needed. Change `historicalYears` and `realtimeDays` there as well. The refresh workflow runs daily, manually, and after configuration/collector changes on main. Every successful capture is retained. A failed refresh preserves the previous public data.
+Choose Urula in Norway and compare two years of daily discharge. Jump to the peak of each year, then check the selected day for unchecked, interpolated or corrected data.
+
 <!-- /coolcode:guide -->
 
 ## What is implemented
@@ -36,7 +38,7 @@ Use **the station ID**, not a river nickname. Find IDs in the public app or [ECC
 
 `maxStations` defaults to 20 and can be raised to 100. `historicalYears` accepts 1–4 unique years. The live form offers two years; all configured years in retained captures are displayed. `pageSize` defaults to 3,000 (ECCC maximum 10,000), and `maxPages` to 4 per series. For a long recent period at a frequently sampled gauge, increase `maxPages`. The collector fails instead of silently truncating a result. `catalogueRefreshDays` defaults to seven. `historicalRefreshDays` defaults to 30, reusing prior daily-mean series between updates while retaining each series’ original `retrievedAt`. Lower it to check historical revisions more often. Changes to the requested years automatically fetch those new periods. `requestGapSeconds` spaces page/station requests. Collection IDs and the base URL are explicit in config but must match the supported ECCC adapter; a different provider needs a new adapter and tests.
 
-There are **no secrets or registration requirements** for these public ECCC services. Data collection uses only ECCC endpoints. No river location is inferred from a visitor's device.
+There are **no secrets or registration requirements** for these public ECCC services. The Canadian collector uses only ECCC endpoints. Urula uses a separate scheduled NVE request. No river location is inferred from a visitor's device.
 
 ## Refresh, retention and publishing
 
@@ -103,6 +105,7 @@ This is an interim mitigation, not a scheduling guarantee: GitHub does not docum
 [NVE HydAPI](https://hydapi.nve.no/UserDocumentation/) supplies daily mean discharge (1001) at Urula, Norway (12.209.0), under the Norwegian Licence for Open Government Data. Preserve quality and correction codes and omit rejected and invalid values. A new copy requires at least 90% of the expected days and a recent reading.
 
 Add `NVE_HYDAPI_KEY` under Settings → Secrets and variables → Actions → Repository secrets.
+Open the [comparison](https://coolcode.ca/riverpulse/norway/).
 The Pages workflow runs `scripts/provider.py` after successful Canadian updates and on main builds. After replacing a key, run
 `pages.yml` manually on main. Check the workflow summary and the public
 [`api-health.json`](https://coolcode.ca/riverpulse/api-health.json) receipt. Each row reports
@@ -110,4 +113,6 @@ a secret name, status, UTC check time and last successful capture time. A missin
 or rejected credential, quota limit, provider outage or invalid response produces
 an error annotation. The workflow can still deploy the receipt and last validated
 observations. No private value or raw error message belongs in those files.
-Local builds and tests do not need the credentials.
+Local builds and tests do not need the credentials. Run `python3 tests/provider_browser.py`
+with Playwright and Chromium after building to check both widths and a simulated rejection.
+Set `LIVE=1` to check the public comparison without simulating an outage.

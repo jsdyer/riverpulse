@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily river flow at Urula, Norway · River Pulse · CoolCode</title>
+<meta name="description" content="Choose two years and compare daily flow at the same Norwegian gauge. Jump to each peak to see how far apart they fell in the season.">
+<link rel="canonical" href="https://coolcode.ca/riverpulse/norway/">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./chart.mjs"></script>
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
+</head>
+<body data-tool-id="riverpulse">
+<main>
+  <nav aria-label="Breadcrumb"><a href="../">← River Pulse</a><a href="/">CoolCode.ca</a></nav>
+  <header>
+    <p class="eyebrow">Norway · Urula · NVE 12.209.0</p>
+    <h1>When did the Urula peak?</h1>
+    <p class="intro">Choose two years and compare daily flow at the same Norwegian gauge. Jump to each peak to see how far apart they fell in the season.</p>
+  </header>
+  <div id="health" role="status">Loading the most recent checks…</div>
+  <noscript>Turn on JavaScript to compare values, or open the source files below.</noscript>
+  <section id="panel" aria-label="Daily river flow at Urula, Norway" hidden>
+    <div class="controls"><label>First year <select id="yearA"></select></label>
+      <label>Second year <select id="yearB"></select></label></div>
+    <div class="line"><h2 id="when"></h2><span id="coverage"></span></div>
+    <div id="values" aria-live="polite" aria-atomic="true"></div>
+    <div class="plot">
+      <svg id="trace" role="img" aria-label="Urula daily mean discharge for two years, in cubic metres per second"></svg>
+      <div id="axis"></div>
+      <input type="range" id="cursor" min="0" aria-label="Select a calendar day">
+    </div>
+    <div class="buttons">
+      <button id="back" aria-label="Previous day">←</button>
+      <button id="forward" aria-label="Next day">→</button>
+      <button id="peak">First peak</button>
+      <button id="compare">Second peak</button>
+      <button id="latest">Latest pair</button>
+    </div>
+    <p id="notes"></p>
+    <details>
+      <summary>Read the values as a table</summary>
+      <div class="table" role="region" tabindex="0" aria-label="Daily river flow at Urula, Norway values">
+        <table><thead><tr id="columns"></tr></thead><tbody></tbody></table>
+      </div>
+    </details>
+  </section>
+  <footer>
+    <h2>How to read this</h2>
+    <p>Daily flow is the average volume of water passing the gauge per second. The chart lines up month and day, leaving a space for February 29. The gap is the absolute difference between years. Each peak is the largest available mean in that year. The newest year is incomplete. These readings can be revised and should never guide flood or safety decisions.</p>
+    <p>Data from the Norwegian Water Resources and Energy Directorate (NVE), <a href="https://hydapi.nve.no/UserDocumentation/">HydAPI</a>, under the Norwegian Licence for Open Government Data (NLOD). Station 12.209.0, discharge parameter 1001, daily resolution 1440 minutes. CoolCode keeps NVE’s reporting date and quality and correction codes. Rejected or invalid values leave a gap. Estimated or interpolated readings are marked in the table.</p>
+    <p id="downloads"></p>
+    <p><a href="../api-health.json">Source checks</a> · <a href="https://github.com/jsdyer/riverpulse/blob/main/scripts/provider.py">Collector and validation</a></p>
+  </footer>
+</main>
+</body>
+</html>
