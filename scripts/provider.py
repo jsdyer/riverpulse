@@ -152,9 +152,7 @@ def river(secret, today):
 NSW_KEYS = ('NSW_WATER_API_KEY', 'NSW_WATER_API_SECRET')
 NSW_GATEWAY = 'https://api.onegov.nsw.gov.au'
 NSW_DAMS = NSW_GATEWAY + '/waternsw-waterinsights/v1/dams'
-NSW_NAMES = ('Carcoar', 'Wyangala', 'Burrendong', 'Burrinjuck', 'Copeton', 'Keepit',
-             'Split Rock', 'Glenbawn', 'Chaffey', 'Pindari', 'Windamere', 'Blowering')
-
+NSW_SITES = {'412106': 'Carcoar', '421078': 'Burrendong', '410131': 'Burrinjuck'}
 
 def nsw(key, secret, today):
     # WaterInsights labels each monthly observation with the first of the month.
@@ -172,18 +170,11 @@ def nsw(key, secret, today):
     headers = {'apikey': key, 'Authorization': 'Bearer '+token}
     directory = fetch(NSW_DAMS, headers)['dams']
     dams, rows = [], []
-    for name in NSW_NAMES:
-        matches = [d for d in directory
-                   if d['dam_name'].lower().strip().removesuffix(' dam') == name.lower()]
-        if not matches:
-            continue
-        if len(matches) != 1:
-            print('WaterNSW directory match count for', name, len(matches))
-            raise ValueError('missing or ambiguous dam')
-        dam = matches[0]
-        identity = str(dam['dam_id'])
-        if not (identity.isascii() and identity.isdigit() and len(identity) == 6):
-            raise ValueError('unexpected dam id')
+    for identity, name in NSW_SITES.items():
+        # Never silently substitute a different reservoir if the directory changes.
+        dam, = [d for d in directory if str(d['dam_id']) == identity]
+        if dam['dam_name'].lower().strip().removesuffix(' dam') != name.lower():
+            raise ValueError('unexpected dam name')
         capacity = number(dam['full_volume'], 1, 10_000_000)
         dams.append(dict(id=identity, name=name+' Dam', capacityML=capacity))
         reply = fetch(f'{NSW_DAMS}/{identity}/resources?{query}', headers)
@@ -201,6 +192,10 @@ def nsw(key, secret, today):
                 volume = number(volume, 0, capacity*2)
             if percent is not None:
                 percent = number(percent, 0, 200)
+            # Check for a change in units or the published capacity basis.
+            # Retain the published percentage instead of deriving a new one.
+            if volume is not None and percent is not None and abs(volume * 100 / capacity - percent) > .5:
+                raise ValueError('inconsistent volume and percent')
             if volume is not None or percent is not None:
                 rows.append([identity, when.isoformat(), volume, percent])
         for field in (2, 3):
@@ -208,10 +203,6 @@ def nsw(key, secret, today):
             if len(dates_with_values) < 22 or max(dates_with_values) < (last-timedelta(days=31)).isoformat():
                 print('WaterNSW coverage check failed for', name, len(dates_with_values), 'months')
                 raise ValueError('incomplete or stale series')
-        if len(dams) == 3:
-            break
-    if len(dams) != 3 or len({dam['id'] for dam in dams}) != len(dams):
-        raise ValueError('duplicate dam')
     data = dict(source='https://api.nsw.gov.au/Product/Index/26', credit='© State of New South Wales through WaterNSW',
                 start=start.isoformat(), endExclusive=end.isoformat(), dams=dams, rows=sorted(rows))
     if token in json.dumps(data):

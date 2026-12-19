@@ -8,7 +8,10 @@ River Pulse starts with real captures for the Nicomekl River in Langley, the Fra
 Save a JSON receipt to reopen later, export the station's observations as CSV, or import a receipt into the current tab. Dated published captures can be compared for changed values and qualifiers at overlapping observation times. A first capture establishes a record; it does not invent earlier history. Use the linked official station for source context. Water levels are not comparable flood-risk scores across stations.
 
 To expand the automatically collected stations, edit `stationIds` and `defaultStation` in `web/config.json`; no code or API key is needed. Change `historicalYears` and `realtimeDays` there as well. The refresh workflow runs daily, manually, and after configuration/collector changes on main. Every successful capture is retained. A failed refresh preserves the previous public data.
+
 Choose Urula in Norway and compare two years of daily discharge. Jump to the peak of each year, then check the selected day for unchecked, interpolated or corrected data.
+
+In New South Wales, select a month to compare storage at Carcoar, Burrendong and Burrinjuck with the same month a year earlier. Switch between the percentage of accessible capacity and megalitres to see how dam size changes the comparison.
 
 <!-- /coolcode:guide -->
 
@@ -116,3 +119,13 @@ observations. No private value or raw error message belongs in those files.
 Local builds and tests do not need the credentials. Run `python3 tests/provider_browser.py`
 with Playwright and Chromium after building to check both widths and a simulated rejection.
 Set `LIVE=1` to check the public comparison without simulating an outage.
+
+## Monthly reservoir storage in New South Wales
+
+[Compare the dams](https://coolcode.ca/riverpulse/nsw/) using [WaterNSW WaterInsights](https://api.nsw.gov.au/Product/Index/26). © State of New South Wales through WaterNSW. See the [source notice](https://www.waternsw.com.au/copyright).
+
+Set both `NSW_WATER_API_KEY` and `NSW_WATER_API_SECRET` as repository Actions secrets. Only the trusted main refresh step exchanges these for a short-lived token. Each run requests the dam directory and one date range per dam. Redirects are refused. The check publishes the two credential names with the same timestamps. If one is missing, its partner is pending. Any failure retains the earlier file. Norway and NSW refresh independently.
+
+The dashboard pairs each of twelve recent months with the same month a year earlier. It excludes the current month using the UTC capture date. The directory supplies dam IDs and maximum accessible volumes for Carcoar (412106), Burrendong (421078) and Burrinjuck (410131). The monthly resources endpoint supplies storage volume in ML and percent full. Rows in `web/nsw.json` are [dam ID, monthly label, accessible ML, percent full]. A date on the first of the month labels the entire month. A missing value stays blank and contributes no change. The source may revise the historical series.
+
+Checks require matching identities, unique months, at least 22 observations per metric and site in the 24-month window, and data through at least the penultimate complete month. A discrepancy over half a percentage point between published fullness and volume divided by directory capacity requires review. The display keeps the source percentage. Changes in fullness use percentage points, while volume changes use ML. The three charts share a single scale for the selected measure. Month selection and chart settings are local to the page.

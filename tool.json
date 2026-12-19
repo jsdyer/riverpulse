@@ -13,7 +13,11 @@
     "Norway",
     "NVE",
     "Urula",
-    "daily discharge"
+    "daily discharge",
+    "Australia",
+    "NSW",
+    "reservoirs",
+    "WaterNSW"
   ],
   "icon": "map",
   "url": "/riverpulse/",
@@ -22,7 +26,7 @@
   "access": "browser",
   "data_info": {
     "mode": "mixed",
-    "detail": "Explore ECCC gauges in Canada and compare daily discharge at the NVE Urula station in Norway by calendar date.",
+    "detail": "Compare Canadian ECCC gauges, daily discharge at Norway’s Urula station and monthly storage at three WaterNSW dams in Australia.",
     "cadence": "Daily"
   }
 }

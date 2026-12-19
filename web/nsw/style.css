@@ -1,0 +1,41 @@
+main { width:min(94%,1080px) }
+header { margin-top:1.4rem }
+button[aria-pressed=true] { color:white; background:var(--a); border-color:var(--a) }
+.legend { display:flex; flex-wrap:wrap; gap:.45rem 1.2rem; align-items:center; margin:1.4rem 0 .8rem; font-size:.88rem }
+#prior::before,#current::before { content:""; display:inline-block; margin-right:.5rem; width:.75rem; height:.75rem; background:var(--a) }
+#prior::before { background:repeating-linear-gradient(135deg,var(--b) 0 3px,#f6c7a8 3px 5px) }
+#scale { margin-left:auto }
+#sites { display:grid; gap:1rem; grid-template-columns:repeat(3,minmax(0,1fr)) }
+article { border-top:1px solid var(--rule); padding-top:.8rem; min-width:0 }
+article h2 { font-size:1.15rem }
+article small { display:block; font-size:.79rem; margin:.1rem 0 .6rem }
+.value { display:flex; align-items:baseline; gap:.55rem; flex-wrap:wrap }
+.value strong { color:var(--a); font-size:clamp(1.5rem,2.3vw,1.9rem) }
+.selected { color:var(--a); font-weight:600; font-size:.82rem }
+.change { font-size:.93rem; margin:.3rem 0; min-height:1.6em }
+.bars { display:flex; margin:.5rem 0; height:160px }
+.bars button { display:flex; flex:1; flex-direction:column; padding:0; border:0; min-width:0; min-height:0; border-radius:4px; background:none; font:600 .74rem system-ui }
+.bars button[aria-pressed=true], .bars button:hover { background:#d8e7e0; color:var(--ink) }
+.bars button[aria-pressed=true] { outline:1px solid var(--a) }
+.stems { display:flex; width:100%; flex:1; align-items:end; gap:1px; padding:0 10%; margin-top:6px; border-block:1px solid var(--rule); background:linear-gradient(transparent 49.5%,#c7d4ce 49.5% 50%,transparent 50%) }
+.stems i { background:var(--a); width:50%; text-align:center; font-style:normal }
+.stems i:first-child { background:repeating-linear-gradient(135deg,var(--b) 0 3px,#f6c7a8 3px 5px) }
+.stems i.gap { background:none; color:var(--ink) }
+.tick { margin:auto; padding:.3rem 0 }
+#comparison { font-size:.92rem; margin:1.1rem 0 .35rem }
+.credit { font-size:.8rem; margin:.5rem 0 1rem }
+#health { overflow-wrap:anywhere }
+td:nth-child(2), th:nth-child(2) { text-align:left }
+@media(max-width:900px) {
+  #sites { grid-template-columns:1fr }
+  .bars { height:126px }
+  .tick { font-size:.85rem }
+}
+@media(max-width:560px) {
+  .buttons { gap:.32rem }
+  #scale { margin-left:0; width:100% }
+  .legend { margin:1rem 0 .5rem }
+  select { padding:.3rem .25rem; font-size:.9rem }
+  .bars { height:115px }
+  header { margin-top:1rem }
+}

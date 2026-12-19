@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How full were three NSW dams? · River Pulse · CoolCode</title>
+<meta name="description" content="Compare two years of monthly WaterNSW storage at Carcoar, Burrendong and Burrinjuck. See how the picture changes between percent full and megalitres.">
+<link rel="canonical" href="https://coolcode.ca/riverpulse/nsw/">
+<link rel="stylesheet" href="../norway/style.css">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./chart.mjs"></script>
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
+</head>
+<body data-tool-id="riverpulse">
+<main>
+  <nav aria-label="Breadcrumb"><a href="../">← River Pulse</a><a href="/">CoolCode.ca</a></nav>
+  <header>
+    <p class="eyebrow">New South Wales · Australia</p>
+    <h1>How full were the dams?</h1>
+    <p class="intro">Pick a month to compare each dam with the same month a year earlier. Switch to megalitres to see which dam held the most water.</p>
+  </header>
+  <div id="health" role="status">Checking the latest WaterNSW capture…</div>
+  <noscript>This comparison needs JavaScript. The WaterNSW source and monthly data are linked below.</noscript>
+  <section id="panel" hidden aria-label="Monthly storage">
+    <div class="line">
+      <div class="buttons">
+        <button id="back" aria-label="Previous month">←</button>
+        <select id="month" aria-label="Comparison month"></select>
+        <button id="forward" aria-label="Next month">→</button>
+        <button id="latest">Latest pair</button>
+      </div>
+      <div class="buttons" role="group" aria-label="Storage measure">
+        <button id="percent" aria-pressed="true">Percent full</button>
+        <button id="volume" aria-pressed="false">Megalitres</button>
+      </div>
+    </div>
+    <div class="legend"><span id="prior"></span><span id="current"></span><span id="scale"></span></div>
+    <div id="sites"></div>
+    <p id="comparison" role="status" aria-atomic="true"></p>
+    <p class="credit">© State of New South Wales through WaterNSW</p>
+    <details>
+      <summary>Read all monthly observations</summary>
+      <div class="table" role="region" aria-label="Accessible storage at three dams" tabindex="0">
+        <table>
+          <thead><tr><th>Month</th><th>Dam</th><th>Volume (ML)</th><th>Full (%)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+  <footer>
+    <h2>What the bars mean</h2>
+    <p>WaterNSW reports accessible water in megalitres (ML) and as a percentage of each dam’s maximum accessible volume. One ML is one million litres. A move from 50% to 60% is a gain of 10 percentage points.</p>
+    <p>Each pair compares the same calendar month a year apart. The three charts share one scale. A dash marks a missing value. The window covers the last 24 complete calendar months at capture. A first-of-month date in the data labels a whole month. For current conditions consult <a href="https://waterinsights.waternsw.com.au/">WaterInsights</a>.</p>
+    <p>Source · <a href="https://api.nsw.gov.au/Product/Index/26">WaterNSW WaterInsights</a>. CoolCode checks the directory and monthly records after each daily River Pulse update. Month and unit choices stay in your browser. The shared CoolCode page counter runs separately.</p>
+    <div id="downloads"><a href="../nsw.json" download>Monthly data (JSON)</a><a href="../api-health.json">API checks</a><a href="https://github.com/jsdyer/riverpulse">Source code</a><a href="https://coolcode.ca/report/?tool=riverpulse">Report an issue</a></div>
+  </footer>
+</main>
+</body>
+</html>

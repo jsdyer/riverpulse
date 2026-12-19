@@ -76,8 +76,63 @@ def exercise(browser, width):
     page.close()
 
 
+def exercise_nsw(browser, width):
+    page = browser.new_page(viewport={'width':width,'height':900})
+    page.set_default_timeout(12000)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    if not LIVE:
+        page.route('**/*', navigate)
+    else:
+        page.route('**/assets/tool-metrics.js*', lambda route: route.abort())
+    page.goto(URL + 'nsw/', wait_until='domcontentloaded')
+    page.wait_for_selector('#panel:visible')
+    print(width, page.locator('#health').inner_text(), page.locator('#comparison').inner_text())
+    assert page.locator('#sites article').count() == 3
+    assert page.locator('#sites button').count() == 36
+    assert page.locator('tbody tr').count() == 72
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    newest = page.locator('#month').input_value()
+    page.locator('#sites button').first.click()
+    assert page.locator('#month').input_value() == '0'
+    assert page.locator('#back').is_disabled()
+    page.locator('#forward').click()
+    assert page.locator('#month').input_value() == '1'
+    page.locator('#back').click()
+    page.locator('#month').select_option(index=5)
+    assert page.locator('#sites button[aria-pressed=true]').count() == 3
+    page.locator('#volume').click()
+    assert page.locator('#month').input_value() == '5'
+    assert ' ML' in page.locator('#scale').inner_text()
+    page.locator('#percent').click()
+    page.locator('#latest').click()
+    assert page.locator('#month').input_value() == newest
+    assert '%' in page.locator('#comparison').inner_text()
+    page.locator('summary').click()
+    assert page.locator('tbody tr').first.is_visible()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    if not LIVE:
+        def rejected(route):
+            checks = json.loads((BASE / 'api-health.json').read_text())
+            for row in checks:
+                if row['key'].startswith('NSW_WATER_'):
+                    row['status'] = 'rejected'
+            return route.fulfill(json=checks)
+        page.route('**/api-health.json', rejected)
+        page.reload()
+        page.get_by_text('credential rejected', exact=False).first.wait_for()
+        assert page.locator('#panel').is_visible()
+        page.route('**/nsw.json', lambda route: route.fulfill(status=503))
+        page.reload()
+        page.get_by_text('Monthly data unavailable', exact=False).first.wait_for()
+        assert not page.locator('#panel').is_visible()
+    assert not errors, errors
+    page.close()
+
+
 if __name__ == '__main__':
     with sync_playwright() as playwright:
         with playwright.chromium.launch(executable_path=os.environ.get('CHROME_BIN')) as browser:
             for width in (360, 1280):
                 exercise(browser, width)
+                exercise_nsw(browser, width)

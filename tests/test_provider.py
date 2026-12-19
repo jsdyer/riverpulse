@@ -67,8 +67,8 @@ class Health(unittest.TestCase):
 class WaterNSW(unittest.TestCase):
     def setUp(self):
         self.keys = dict(zip(p.NSW_KEYS, ['fixture-app', 'fixture-password']))
-        self.dams = [dict(dam_id=412106+i, dam_name=name+' Dam', full_volume=35800)
-                     for i, name in enumerate(p.NSW_NAMES)]
+        self.dams = [dict(dam_id=int(identity), dam_name=name+' Dam', full_volume=35800)
+                     for identity, name in p.NSW_SITES.items()]
         self.series = [dict(date=f'{2024+(i+6)//12}-{(i+6)%12+1:02d}-01', storage_volume=0, percentage_full=0)
                        for i in range(24)]
 
@@ -108,3 +108,23 @@ class WaterNSW(unittest.TestCase):
             self.series.clear()
             self.assertEqual(attempt(self.keys), ['invalid']*2)
             self.assertEqual((root/'nsw.json').read_bytes(), initial)
+
+    def test_site_identity_capacity_and_sparse_months(self):
+        def collect():
+            with patch.object(p, 'fetch', side_effect=self.fetch):
+                return p.nsw(*self.keys.values(), NOW.date())
+        self.series[0].update(storage_volume=None, percentage_full=None)
+        self.series[1].update(storage_volume=None, percentage_full=1.5)
+        data = collect()
+        self.assertEqual(len(data['rows']), 69)
+        self.assertEqual(data['rows'][0][-2:], [None, 1.5])
+        self.series[-1].update(storage_volume=35800, percentage_full=10)
+        with self.assertRaises(ValueError):
+            collect()
+        self.series[-1].update(percentage_full=100)
+        self.dams[0]['dam_name'] = 'Other Dam'
+        with self.assertRaises(ValueError):
+            collect()
+        self.dams.pop(0)
+        with self.assertRaises(ValueError):
+            collect()
