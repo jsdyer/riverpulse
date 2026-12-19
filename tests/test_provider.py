@@ -46,7 +46,8 @@ class Health(unittest.TestCase):
         rows = [dict(time=(NOW-timedelta(days=i+1)).isoformat(), quality=1, correction=0, value=0) for i in range(905)]
         d = dict(stationId=p.STATION,parameter=1001,resolutionTime=1440,unit='m³/s',observations=rows)
         with patch.object(p,'fetch',return_value={'data':[d]}):
-            rows[0]['correction']=16
+            rows[0]['correction']='16'
+            rows[1].update(quality='1',correction='0')
             result = p.river('key',NOW.date())
             self.assertEqual(result['rows'][-1], ['2026-06-29',0,1,0])
             d['resolutionTime'] = 60

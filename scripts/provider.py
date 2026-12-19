@@ -110,15 +110,35 @@ def river(secret, today):
               series.get('unit') in ('m³/s','m3/s','m^3/s'), str(series.get('resolutionTime')) == '1440')
         raise ValueError('unexpected station, unit or aggregation')
     rows = {}
+    skipped = {'discharge': 0, 'correction': 0, 'quality': 0}
     for item in series['observations']:
         label = item['time'][:10]
         when = date.fromisoformat(label)
-        if not first <= when < today or item['value'] is None or item['correction'] in (15, 16):
+        if not first <= when < today or item['value'] is None:
             continue
         if label in rows:
             raise ValueError('duplicate date')
-        rows[label] = [label, number(item['value'],0,100000), number(item['quality'],0,3),
-                       number(item['correction'],0,14)]
+        # The API sometimes encodes numeric flags as strings. Keep only documented codes.
+        def code(key):
+            raw = item[key]
+            return int(raw) if isinstance(raw, str) and raw.isdecimal() else raw
+        quality, correction = code('quality'), code('correction')
+        if correction not in range(15):
+            skipped['correction'] += 1
+            continue
+        if quality is not None and quality not in range(4):
+            skipped['quality'] += 1
+            continue
+        try:
+            value = number(item['value'], 0, 100000)
+        except ValueError:
+            skipped['discharge'] += 1
+            continue
+        rows[label] = [label, value, quality, correction]
+    print('Excluded NVE records', skipped)
+    if not rows:
+        for attr in ('quality', 'correction', 'value'):
+            print('Column types', attr, sorted({type(item[attr]).__name__ for item in series['observations']}))
     if len(rows) < (today-first).days * .9 or date.fromisoformat(max(rows)) < today-timedelta(days=10):
         raise ValueError('incomplete or stale series')
     return dict(station=STATION, parameter=1001, start=first.isoformat(),
