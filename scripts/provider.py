@@ -73,7 +73,10 @@ def refresh(root, providers, clock, env):
                 status = error.status
             except Exception as error:
                 # Never serialize exception text, the upstream body, URL or headers.
-                print('Validation failed', type(error).__name__)
+                frame = error.__traceback__
+                while frame.tb_next:
+                    frame = frame.tb_next
+                print('Validation failed', type(error).__name__, 'on line', frame.tb_lineno)
                 status = 'invalid'
             else:
                 path.write_text(payload+'\n')
@@ -96,8 +99,21 @@ def river(secret, today):
                            ReferenceTime=f'{first}/{today}'))
     reply = fetch('https://hydapi.nve.no/api/v1/Observations?'+query, {'X-API-Key':secret})
     series, = reply['data']
-    if (series['stationId'] != STATION or str(series['parameter']) != '1001'
-            or series['unit'] not in ('m³/s', 'm3/s') or int(series['resolutionTime']) != 1440):
+    for field in ('stationId','parameterId','parameter','unit','resolutionTime','resolution','observations','values','parameterUnit'):
+        if field in series:
+            print('Source column', field, type(series[field]).__name__)
+    if series.get('observations'):
+        print('Source rows', len(series['observations']))
+        for field in ('time','value','correction','quality','correctionCode','qualityCode'):
+            if field in series['observations'][0]:
+                print('Observation column', field)
+    # HydAPI returns parameterId on some versions of the series wrapper.
+    parameter = series.get('parameterId', series.get('parameter'))
+    if (series['stationId'] != STATION or str(parameter) != '1001'
+            or series['unit'] not in ('m³/s', 'm3/s', 'm^3/s') or int(series['resolutionTime']) != 1440):
+        print('Matched station, discharge, units, resolution',
+              series.get('stationId') == STATION, str(parameter) == '1001',
+              series.get('unit') in ('m³/s','m3/s','m^3/s'), str(series.get('resolutionTime')) == '1440')
         raise ValueError('unexpected station, unit or aggregation')
     rows = {}
     for item in series['observations']:
