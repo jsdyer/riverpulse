@@ -97,3 +97,17 @@ Public GitHub repositories can have scheduled workflows disabled after 60 days o
 
 This is an interim mitigation, not a scheduling guarantee: GitHub does not document active-workflow renewal as a permanent exemption, and scheduled runs can be delayed or dropped. A scheduler on our own Linux server is the planned independent trigger. The guard does not collect data, create dummy commits, or change source/check timestamps; successful collection and published data freshness still need monitoring.
 <!-- /schedule-reliability -->
+
+## NVE observations and failed checks
+
+[NVE HydAPI](https://hydapi.nve.no/UserDocumentation/) supplies daily mean discharge (1001) at Urula, Norway (12.209.0), under the Norwegian Licence for Open Government Data. Preserve quality and correction codes and omit rejected and invalid values. A new copy requires at least 90% of the expected days and a recent reading.
+
+Add `NVE_HYDAPI_KEY` under Settings → Secrets and variables → Actions → Repository secrets.
+The Pages workflow runs `scripts/provider.py` after successful Canadian updates and on main builds. After replacing a key, run
+`pages.yml` manually on main. Check the workflow summary and the public
+[`api-health.json`](https://coolcode.ca/riverpulse/api-health.json) receipt. Each row reports
+a secret name, status, UTC check time and last successful capture time. A missing
+or rejected credential, quota limit, provider outage or invalid response produces
+an error annotation. The workflow can still deploy the receipt and last validated
+observations. No private value or raw error message belongs in those files.
+Local builds and tests do not need the credentials.
