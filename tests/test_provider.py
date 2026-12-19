@@ -49,6 +49,11 @@ class Health(unittest.TestCase):
             rows[0]['correction']=16
             result = p.river('key',NOW.date())
             self.assertEqual(result['rows'][-1], ['2026-06-29',0,1,0])
+            d['resolutionTime'] = 60
+            with self.assertRaises(ValueError):
+                p.river('key',NOW.date())
+            del d['resolutionTime']
+            self.assertEqual(p.river('key',NOW.date()),result)
             rows.append(rows[2])
             with self.assertRaises(ValueError):
                 p.river('key',NOW.date())

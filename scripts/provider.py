@@ -99,18 +99,12 @@ def river(secret, today):
                            ReferenceTime=f'{first}/{today}'))
     reply = fetch('https://hydapi.nve.no/api/v1/Observations?'+query, {'X-API-Key':secret})
     series, = reply['data']
-    for field in ('stationId','parameterId','parameter','unit','resolutionTime','resolution','observations','values','parameterUnit'):
-        if field in series:
-            print('Source column', field, type(series[field]).__name__)
-    if series.get('observations'):
-        print('Source rows', len(series['observations']))
-        for field in ('time','value','correction','quality','correctionCode','qualityCode'):
-            if field in series['observations'][0]:
-                print('Observation column', field)
-    # HydAPI returns parameterId on some versions of the series wrapper.
+    # HydAPI does not always repeat the requested ResolutionTime in its series wrapper.
+    # Require daily resolution if given and reject sub-daily duplicates below.
     parameter = series.get('parameterId', series.get('parameter'))
     if (series['stationId'] != STATION or str(parameter) != '1001'
-            or series['unit'] not in ('m³/s', 'm3/s', 'm^3/s') or int(series['resolutionTime']) != 1440):
+            or series['unit'] not in ('m³/s', 'm3/s', 'm^3/s')
+            or int(series.get('resolutionTime', 1440)) != 1440):
         print('Matched station, discharge, units, resolution',
               series.get('stationId') == STATION, str(parameter) == '1001',
               series.get('unit') in ('m³/s','m3/s','m^3/s'), str(series.get('resolutionTime')) == '1440')
