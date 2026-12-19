@@ -31,11 +31,13 @@ jobs:
       - name: Check public observations and record API health
         env:
           NVE_HYDAPI_KEY: ${{ secrets.NVE_HYDAPI_KEY }}
+          NSW_WATER_API_KEY: ${{ secrets.NSW_WATER_API_KEY }}
+          NSW_WATER_API_SECRET: ${{ secrets.NSW_WATER_API_SECRET }}
         run: python3 scripts/provider.py
       - name: Retain validated readings and the latest check
         run: |
           git add -- web/api-health.json
-          for table in web/nve.json; do
+          for table in web/nve.json web/nsw.json; do
             if [ -f "$table" ]; then git add -- "$table"; fi
           done
           if ! git diff --cached --quiet; then

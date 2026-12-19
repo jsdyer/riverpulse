@@ -62,3 +62,49 @@ class Health(unittest.TestCase):
             rows.clear()
             with self.assertRaises(ValueError):
                 p.river('key',NOW.date())
+
+
+class WaterNSW(unittest.TestCase):
+    def setUp(self):
+        self.keys = dict(zip(p.NSW_KEYS, ['fixture-app', 'fixture-password']))
+        self.dams = [dict(dam_id=412106+i, dam_name=name+' Dam', full_volume=35800)
+                     for i, name in enumerate(p.NSW_NAMES)]
+        self.series = [dict(date=f'{2024+(i+6)//12}-{(i+6)%12+1:02d}-01', storage_volume=0, percentage_full=0)
+                       for i in range(24)]
+
+    def fetch(self, url, headers):
+        if '/oauth/' in url:
+            self.assertTrue(headers['Authorization'].startswith('Basic '))
+            return {'access_token':'fixture-token'}
+        self.assertEqual(headers, {'apikey':'fixture-app', 'Authorization':'Bearer fixture-token'})
+        if url == p.NSW_DAMS:
+            return {'dams':self.dams}
+        self.assertTrue(url.endswith('/resources?from=2024-07-01&to=2026-06-01'))
+        return {'dams':[dict(dam_id=url.split('/')[-2], resources=self.series)]}
+
+    def test_complete_months_only_and_retain_valid_sample_on_failure(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            def attempt(env, clock=NOW, response=None):
+                with patch('builtins.print') as out, patch.object(p, 'fetch', side_effect=response or self.fetch):
+                    health = p.refresh(root, {p.NSW_KEYS:('nsw.json', p.nsw)}, clock, env)
+                for secret in [*self.keys.values(), 'fixture-token']:
+                    self.assertNotIn(secret, str(out.call_args_list)+json.dumps(health)+(root/'nsw.json').read_text())
+                self.assertEqual(health[0]['checkedAt'], health[1]['checkedAt'])
+                self.assertEqual([h['lastSuccessAt'] for h in health], ['2026-07-01T00:00:00Z']*2)
+                return [h['status'] for h in health]
+            self.assertEqual(attempt(self.keys), ['ok', 'ok'])
+            initial = (root/'nsw.json').read_bytes()
+            self.assertEqual(json.loads(initial)['rows'][-1][1:], ['2026-06-01',0,0])
+            for absent in p.NSW_KEYS:
+                env = {k:v for k,v in self.keys.items() if k != absent}
+                self.assertEqual(attempt(env), ['missing' if k == absent else 'pending' for k in p.NSW_KEYS])
+            for state in ('quota','rejected','upstream'):
+                self.assertEqual(attempt(self.keys, NOW+timedelta(days=3), p.SourceError(state)), [state]*2)
+            for invalid in (self.series[-1], dict(self.series[-1],date='2026-07-01')):
+                self.series.append(invalid)
+                self.assertEqual(attempt(self.keys), ['invalid']*2)
+                self.series.pop()
+            self.series.clear()
+            self.assertEqual(attempt(self.keys), ['invalid']*2)
+            self.assertEqual((root/'nsw.json').read_bytes(), initial)

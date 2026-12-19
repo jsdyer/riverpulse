@@ -1,6 +1,7 @@
 """Refresh small, validated series and publish a credential-free health receipt."""
 from datetime import date, datetime, timezone, timedelta
 from pathlib import Path
+import base64
 import json
 import math
 import os
@@ -56,18 +57,19 @@ def number(value, low, high):
 def refresh(root, providers, clock, env):
     receipt = []
     checked = clock.isoformat(timespec='seconds').replace('+00:00', 'Z')
-    for key, (filename, collect) in providers.items():
+    for credentials, (filename, collect) in providers.items():
+        names = (credentials,) if isinstance(credentials, str) else credentials
         path = root / filename
         last = json.loads(path.read_text())['captured'] if path.exists() else None
-        secret = env.get(key, '').strip()
+        values = [env.get(name, '').strip() for name in names]
         status = 'missing'
-        if secret:
+        if all(values):
             try:
-                sample = collect(secret, clock.date())
+                sample = collect(*values, clock.date())
                 if not sample.get('rows'):
                     raise ValueError('no validated observations')
                 payload = json.dumps(dict(sample, captured=checked), allow_nan=False, separators=(',', ':'))
-                if secret in payload:
+                if any(value in payload for value in values):
                     raise ValueError('reflected credential')
             except SourceError as error:
                 status = error.status
@@ -82,11 +84,13 @@ def refresh(root, providers, clock, env):
                 path.write_text(payload+'\n')
                 status = 'ok'
                 last = checked
-        if status != 'ok':
-            print(f'::error::{key} check failed ({status}). Keeping any previously validated data.')
-        else:
-            print(f'Validated {key} · {len(sample["rows"])} records')
-        receipt.append(dict(key=key, status=status, checkedAt=checked, lastSuccessAt=last))
+        for key, value in zip(names, values):
+            result = 'pending' if status == 'missing' and value else status
+            if result != 'ok':
+                print(f'::error::{key} check failed ({result}). Keeping any previously validated data.')
+            else:
+                print(f'Validated {key} · {len(sample["rows"])} records')
+            receipt.append(dict(key=key, status=result, checkedAt=checked, lastSuccessAt=last))
     (root / 'api-health.json').write_text(json.dumps(receipt, indent=2)+'\n')
     return receipt
 
@@ -145,6 +149,71 @@ def river(secret, today):
                 endExclusive=today.isoformat(), rows=sorted(rows.values()))
 
 
-PROVIDERS = {'NVE_HYDAPI_KEY': ('nve.json', river)}
+NSW_KEYS = ('NSW_WATER_API_KEY', 'NSW_WATER_API_SECRET')
+NSW_GATEWAY = 'https://api.onegov.nsw.gov.au'
+NSW_DAMS = NSW_GATEWAY + '/waternsw-waterinsights/v1/dams'
+NSW_NAMES = ('Carcoar', 'Wyangala', 'Burrendong')
+
+
+def nsw(key, secret, today):
+    # WaterInsights labels each monthly observation with the first of the month.
+    # Exclude the month still in progress, even if the endpoint returns a value.
+    end = today.replace(day=1)
+    start = end.replace(year=end.year-2)
+    last = (end-timedelta(days=1)).replace(day=1)
+    query = urlencode({'from': start, 'to': last})
+    basic = base64.b64encode(f'{key}:{secret}'.encode()).decode()
+    auth = fetch(NSW_GATEWAY + '/oauth/client_credential/accesstoken?grant_type=client_credentials',
+                 {'Authorization': 'Basic '+basic})
+    token = auth.get('access_token')
+    if not isinstance(token, str) or not token or any(ch.isspace() for ch in token):
+        raise SourceError('rejected' if auth.get('error') else 'invalid')
+    headers = {'apikey': key, 'Authorization': 'Bearer '+token}
+    directory = fetch(NSW_DAMS, headers)['dams']
+    dams, rows = [], []
+    for name in NSW_NAMES:
+        matches = [d for d in directory
+                   if d['dam_name'].lower().strip().removesuffix(' dam') == name.lower()]
+        if len(matches) != 1:
+            print('WaterNSW directory match count for', name, len(matches))
+            raise ValueError('missing or ambiguous dam')
+        dam = matches[0]
+        identity = str(dam['dam_id'])
+        if not (identity.isascii() and identity.isdigit() and len(identity) == 6):
+            raise ValueError('unexpected dam id')
+        capacity = number(dam['full_volume'], 1, 10_000_000)
+        dams.append(dict(id=identity, name=name+' Dam', capacityML=capacity))
+        reply = fetch(f'{NSW_DAMS}/{identity}/resources?{query}', headers)
+        series, = reply['dams']
+        if str(series['dam_id']) != identity:
+            raise ValueError('wrong dam')
+        dates = set()
+        for record in series['resources']:
+            when = date.fromisoformat(record['date'])
+            if when.day != 1 or when in dates or not start <= when < end:
+                raise ValueError('unexpected or duplicate month')
+            dates.add(when)
+            volume, percent = record['storage_volume'], record['percentage_full']
+            if volume is not None:
+                volume = number(volume, 0, capacity*2)
+            if percent is not None:
+                percent = number(percent, 0, 200)
+            if volume is not None or percent is not None:
+                rows.append([identity, when.isoformat(), volume, percent])
+        for field in (2, 3):
+            dates_with_values = [r[1] for r in rows if r[0] == identity and r[field] is not None]
+            if len(dates_with_values) < 22 or max(dates_with_values) < (last-timedelta(days=31)).isoformat():
+                print('WaterNSW coverage check failed for', name, len(dates_with_values), 'months')
+                raise ValueError('incomplete or stale series')
+    if len({dam['id'] for dam in dams}) != len(dams):
+        raise ValueError('duplicate dam')
+    data = dict(source='https://api.nsw.gov.au/Product/Index/26', credit='© State of New South Wales through WaterNSW',
+                start=start.isoformat(), endExclusive=end.isoformat(), dams=dams, rows=sorted(rows))
+    if token in json.dumps(data):
+        raise ValueError('reflected credential')
+    return data
+
+
+PROVIDERS = {'NVE_HYDAPI_KEY': ('nve.json', river), NSW_KEYS: ('nsw.json', nsw)}
 if __name__ == '__main__':
     refresh(ROOT / 'web', PROVIDERS, datetime.now(timezone.utc), os.environ)
