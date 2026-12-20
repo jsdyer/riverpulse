@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 670 228">
+ <title>Great blue heron beside a staff gauge in the river</title>
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1">
+   <stop stop-color="#dbf1ed"/><stop offset="1" stop-color="#f8d899"/>
+  </linearGradient>
+  <linearGradient id="water" x2="0" y2="1">
+   <stop stop-color="#77c0bc"/><stop offset="1" stop-color="#237486"/>
+  </linearGradient>
+  <linearGradient id="edge">
+   <stop stop-color="#eaf4e9"/><stop offset="1" stop-color="#eaf4e9" stop-opacity="0"/>
+  </linearGradient>
+  <g id="fir">
+   <path d="M-1 0v-52h2V0zM0-66l-9 25 5-1-9 18 6-2-10 17 11-2 6 5 8-5 9 2L7-27l6 3-8-19 4 2z"/>
+  </g>
+  <g id="bank">
+   <use href="#fir" transform="translate(0 3) scale(.49 .62)"/>
+   <use href="#fir" transform="translate(12 0) scale(.5 .78)"/>
+   <use href="#fir" transform="translate(23 0) scale(.65 .56)"/>
+   <use href="#fir" transform="translate(39 2) scale(.65 .94)"/>
+   <use href="#fir" transform="translate(51 0) scale(.6 .67)"/>
+   <use href="#fir" transform="translate(65 1) scale(.6 .83)"/>
+  </g>
+  <g id="reeds">
+   <path d="M0 0 Q0-33-19-53L-5-2Q-2-44 0-58L1-13Q3-38 12-44L2 0 M-2-2Q-25-24-29-25L-9 0M5 0L22-36Q9-24 1-2"/>
+   <path d="M-1 0L-9-53M1 0L14-59" stroke="#183f41" stroke-width="2"/>
+   <path d="M-9-55l-2-10M14-55l2-11" stroke="#ad5b2e" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <pattern id="ticks" width="16" height="26" patternUnits="userSpaceOnUse">
+   <path d="M0 1h16M0 6h6M0 11h6M0 16h6M0 21h6" stroke="#193749" stroke-width="2.4" fill="none"/>
+   <path fill="#b44728" d="M11 4h5v18h-5z"/>
+  </pattern>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h670v144H0z"/>
+ <circle fill="#ffc365" cx="371" cy="83" r="52"/>
+ <path fill="#fff9df" d="M166 47q45-3 58-13 8-15 22-3 11 1 14 9l58 4zm190 21q29-9 51-6 21-12 30-1l38 6zm134-34l42-7q14-21 24 0l53 5z"/>
+ <path fill="#b5cebc" d="M0 69Q80 28 219 74L290 87Q333 86 365 97C476 70 547 67 670 32V142H0Z"/>
+ <path fill="#81b0a3" d="M0 99q100-61 210-10t140 12q67-11 92 1t88-13q70-33 140-29v82H0z"/>
+ <g fill="#4c8d85">
+  <use href="#bank" transform="translate(290 115) scale(.46 .26)"/>
+  <use href="#bank" transform="translate(317 115) scale(.59 .42)"/>
+  <use href="#bank" transform="translate(350 115) scale(.72 .32)"/>
+  <use href="#bank" transform="translate(397 115) scale(.71 .42)"/>
+  <use href="#bank" transform="translate(442 115) scale(.62 .57)"/>
+  <path d="M0 108h670v20H0z"/>
+ </g>
+ <path fill="url(#water)" d="M0 114h670v114H0z"/>
+ <path fill="#ffe7a3" d="M328 115l89-1-29 3 13 2-39 1 10 1-29 1 6-3-13 1 22-4zm-3 12 67-4-10 3 27 2-35 2zm-22 12 86-4-11 2 51 1-36 3zm1 13 89-6-39 5 65-1-77 5zm-48 25 128-7-6 3 27 1-73 3z"/>
+ <path fill="#44867b" d="M461 113q135-19 209-22v71l-160-21 68-12-152-10z"/>
+ <g fill="#2a665e">
+  <use href="#bank" transform="translate(479 118) scale(.45 .7)"/>
+  <use href="#bank" transform="translate(508 117) scale(.94 1.2)"/>
+  <use href="#bank" transform="translate(567 110) scale(.8 1.4)"/>
+  <use href="#bank" transform="translate(615 112) scale(1 2)"/>
+  <use href="#bank" transform="translate(211 124) scale(1 .7)"/>
+  <use href="#bank" transform="translate(121 126) scale(1.5 1.36)"/>
+  <path d="M0 83q141 24 331 39l-95 10L0 146z"/>
+ </g>
+ <path fill="#285456" d="M465 125q73-38 205-37v117l-158-31 65-21-86-10 89-10z"/>
+ <path fill="#d79544" d="M485 127q36-22 53-16 37-23 43-3 27-6 63 19l-93-6zM60 147q64-35 85-20 12-21 39-6l74 9z"/>
+ <path fill="#1b5058" d="M0 134q217-6 269-3l-105 21 78 5-100 29-142 42z"/>
+ <path fill="#98c6ae" d="M0 226l24-62q70-19 151-31l24 2-129 17 94 8-83 25 75 1z"/>
+ <path fill="#a8d5c6" d="M0 228l242-39 50-1-54 12 70 3-94 9 98-5-61 17 86 4zm56-79 99-16 68 1-117 11 43 2-37 4zm429-13 91-4-29 6 69 6-48 3zm-190-6 69 2-117 4zm103 31 82-4-26 5 22 1-58 2zm-176-14 48-6h38zm76 44 118-14-7 8-80 6 41 4z"/>
+ <g fill="#ffe6a1">
+  <path d="M241 158l65-6-23 7zm64 38 120-6-43 5zm-6 18 75-10 21 3z"/>
+ </g>
+ <g fill="#0f353e"><use href="#reeds" transform="translate(531 172) scale(.85)"/><use href="#reeds" transform="translate(643 171) scale(-1.4 1.2)"/></g>
+ <g transform="translate(525 34)">
+  <rect x="-3" y="-4" width="24" height="149" rx="2" fill="#142d35"/>
+  <path fill="#fffadc" d="M0 0h16v145H0z"/>
+  <path fill="url(#ticks)" d="M0 0h16v145H0z"/>
+  <path fill="#cf6433" d="M-4-5h26v10H-4z"/>
+ </g>
+ <g fill="none" stroke="#b8e4dd" stroke-width="2">
+  <ellipse cx="534" cy="179" rx="36" ry="4"/><path d="M429 182l128-1m-98 9 51-2m-89 20h109m-212-24h-98"/>
+ </g>
+ <!-- A heron facing upstream -->
+ <g transform="translate(422 57)">
+  <path fill="none" stroke="#1f414d" stroke-width="3" d="m19 56 5 42-8 40m24-81 2 44-2 36"/>
+  <path fill="#9daead" d="M-5 18q-16 11-10 43 12 31 64 21l34 7-28-31-43-13z"/>
+  <path fill="#e2e9d8" d="M-1 4q-28 25-15 56 8 8 5 16l6-8 5 6 3-16 16 4-24-24q-6-10 11-30z"/>
+  <path fill="#627f91" d="M-7 47q33-21 66 10l31 27-46-9-29-12z"/>
+  <path fill="#26495d" d="M4 53q31-7 57 13l29 18-48-10-27-11 27 6z"/>
+  <path fill="#eaf4e9" d="M-24 5q18-18 30 2L-2 16l-15-1z"/>
+  <path fill="#20394d" d="M-23 4q21-18 33-5l16 10L5 3-13 5z"/>
+  <path fill="#f5a73d" d="M-15 5l-51 5 48 4z"/>
+  <circle cx="-13" cy="6" r="3.4" fill="#fbc55c"/><circle cx="-13" cy="6" r="1.8" fill="#122834"/>
+  <path fill="none" stroke="#acd7ca" d="M-5 136h63m-54 4 64-2m-36 6h73"/>
+ </g>
+ <g fill="#0e3941">
+  <path d="M487 228q68-29 183-66v66z"/>
+  <use href="#reeds" transform="translate(581 216) scale(.75 1.2)"/>
+  <use href="#reeds" transform="translate(620 208) scale(-1.2 1.4)"/>
+  <use href="#reeds" transform="translate(158 237) scale(1 .92)"/>
+  <use href="#reeds" transform="translate(207 244) scale(-1.2 .82)"/>
+ </g>
+ <path fill="url(#edge)" d="M0 0h230v228H0z"/>
+</svg>

@@ -3,6 +3,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import json
+import os
 import shutil
 import tempfile
 import threading
@@ -23,7 +24,7 @@ def main():
         threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
             with sync_playwright() as p:
-                browser=p.chromium.launch();page=browser.new_page(viewport={'width':1440,'height':1050})
+                browser=p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None);page=browser.new_page(viewport={'width':1440,'height':1050})
                 errors=[];dialogs=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 def reject_dialog(dialog):
                     dialogs.append(dialog.message)
@@ -35,6 +36,24 @@ def main():
                 expect(page.locator('#recent-chart svg')).to_have_count(1)
                 expect(page.locator('#history-chart svg')).to_have_count(1)
                 expect(page.locator('#observation-rows tr')).to_have_count(100)
+                # Compare the inspector against real retained readings, skipping missing values.
+                capture=json.loads((ROOT/'dist/data/index.json').read_text())['captures'][0]['file']
+                gauges=json.loads((ROOT/'dist/data'/capture).read_text())['stations']
+                station=next(g for g in gauges if g['station']['id']=='08MH155')
+                recent=next(s for s in station['series'] if s['kind']=='realtime')
+                values=[r['discharge'] for r in recent['observations'] if r['discharge'] is not None]
+                slider=page.locator('#reading')
+                slider.press('Home')
+                expect(slider).to_have_value('0')
+                page.locator('#peak').click()
+                expect(slider).to_have_value(str(values.index(max(values))))
+                expect(page.locator('#peak')).to_have_attribute('aria-pressed','true')
+                page.locator('#last').click()
+                expect(slider).to_have_value(str(len(values)-1))
+                expect(page.locator('#measurement')).to_contain_text('UTC')
+                page.locator('#quick-stations button',has_text='Fraser').click()
+                expect(page.locator('#station-title')).to_contain_text('Fraser')
+                page.locator('#quick-stations button',has_text='Nicomekl').click()
                 page.locator('#level-tab').click();expect(page.locator('#level-tab')).to_have_attribute('aria-pressed','true')
                 page.locator('#station-query').fill('01EJ001');page.locator('.station-choice').click()
                 expect(page.locator('#station-title')).to_contain_text('Sackville')
@@ -84,6 +103,7 @@ def main():
                 page.locator('#station-query').fill('01EG001');page.locator('.station-choice').click()
                 expect(page.locator('#history-chart')).to_contain_text('Not loaded yet')
                 expect(page.locator('#recent-chart')).not_to_contain_text('No recent values')
+                expect(page.locator('#inspector')).to_be_hidden()
                 expect(page.locator('#archive-summary')).to_contain_text('discontinued')
                 expect(page.locator('#fetch-top')).to_be_visible()
                 page.locator('#archive-button').click()
@@ -114,6 +134,11 @@ def main():
                 page.set_viewport_size({'width':390,'height':844})
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 page.screenshot(path=str(screenshots/'mobile.png'),full_page=True)
+                page.locator('#station-query').fill('08MH155')
+                expect(page.locator('.station-choice')).to_be_visible()
+                page.locator('.station-choice').click()
+                expect(page.locator('#station-title')).to_contain_text('Nicomekl')
+                expect(page.locator('#station-options')).to_have_js_property('open',False)
                 assert not errors,errors
                 assert not dialogs,dialogs
                 browser.close()

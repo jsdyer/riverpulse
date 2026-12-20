@@ -1,7 +1,7 @@
 import {stationQuery,pretty,finite,validateReceipt,latest,seriesSegments,revisions,toCSV,safeSource} from './model.mjs';
 import {getJSON,fetchReceipt,createArchiveLookup} from './service.mjs?v=archive-dates-1';
 const $ = id => document.getElementById(id);
-const colours = ['#2f6d66','#b67b39','#6d69a6','#ac5860'];
+const colours = ['#08687d','#b75528','#6d69a6','#ac5860'];
 const state = {config:null,catalogue:null,index:null,receipt:null,selected:null,quantity:'discharge',shown:25,rows:100,memory:new Map(),controller:null,request:0,coverage:new Map(),archiveController:null,archiveRequest:0};
 const archiveLookup=createArchiveLookup();
 const text = (tag,value,cls) => {const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;return el;};
@@ -10,12 +10,53 @@ const time = value => new Date(value).toLocaleString('en-CA',{timeZone:'UTC',dat
 function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error);}
 function currentEntry(){return state.receipt?.stations.find(e=>e.station.id===state.selected?.id);}
 function option(value,label){const o=text('option',label);o.value=value;return o;}
+const narrow=matchMedia('(max-width:760px)');
+$('station-options').open=!narrow.matches;
+narrow.addEventListener('change',()=>{$('station-options').open=!narrow.matches;});
+function showResults(){
+  if(!narrow.matches)return;
+  $('station-options').open=false;
+  $('observations').focus();
+  $('observations').scrollIntoView({block:'start'});
+}
+function capturedStations(){
+  const holder=$('quick-stations');
+  const entries=state.receipt?.stations||[];
+  // The same shortcuts work for a multi-gauge receipt imported in this tab.
+  if(!entries.length){holder.replaceChildren();return;}
+  if(entries.length>6){
+    const select=document.createElement('select');
+    select.setAttribute('aria-label','Station in this capture');
+    select.append(option('','Select a gauge in this capture'));
+    for(const {station} of entries)select.append(option(station.id,titleCase(station.name)+' · '+station.id));
+    select.value=currentEntry()?.station.id||'';
+    select.onchange=()=>{
+      const gauge=entries.find(e=>e.station.id===select.value);
+      if(gauge)selectStation(gauge.station);
+    };
+    holder.replaceChildren(select);
+    return;
+  }
+  const focused=holder.contains(document.activeElement);
+  holder.replaceChildren(text('span','In this capture','shortcut-label'));
+  for(const {station} of entries){
+    const short=titleCase(station.name.split(/ at /i)[0]);
+    const repeated=entries.some(e=>e.station.id!==station.id && titleCase(e.station.name.split(/ at /i)[0])===short);
+    const button=text('button',repeated?short+' · '+station.id:short,'shortcut');
+    button.type='button';
+    button.title=titleCase(station.name)+' · '+station.id;
+    button.setAttribute('aria-pressed',String(station.id===state.selected.id));
+    button.onclick=()=>selectStation(station);
+    holder.append(button);
+    if(focused && station.id===state.selected.id)button.focus({preventScroll:true});
+  }
+}
 function renderStations(){
   const query=$('station-query').value,province=$('province').value;
   let matches=stationQuery(state.catalogue.stations,query,province);
   const saved=new Set(state.config.stationIds);
   if(!query&&!province)matches=[...matches].sort((a,b)=>(Number(saved.has(b.id))-Number(saved.has(a.id)))||a.name.localeCompare(b.name));
-  $('station-count').textContent=`${matches.length.toLocaleString()} matching stations`;
+  $('station-count').textContent=`${matches.length.toLocaleString()} matching station${matches.length===1?"":"s"}`;
   const nodes=matches.slice(0,state.shown).map(s=>{
     const b=text('button','',`station-choice${state.selected?.id===s.id?' selected':''}`);b.type='button';b.setAttribute('aria-pressed',String(state.selected?.id===s.id));b.append(text('strong',titleCase(s.name)));
     b.append(text('span',`${s.id} · ${s.province} · ${s.status||'Status unavailable'}`));
@@ -27,7 +68,7 @@ function renderStations(){
 }
 function selectStation(station){
   state.controller?.abort();state.archiveController?.abort();state.archiveRequest++;state.request++;setBusy(false);state.selected=station;state.rows=100;
-  renderStations();render();
+  renderStations();render();showResults();
   status(currentEntry()?`Showing a retained capture for ${station.id}. Fetch to request another period.`:`${station.id} is selected; observations have not been loaded. ${station.status==='Discontinued'?'This gauge is discontinued: find its archive dates to choose suitable years.':'Fetch this station to load the chosen periods.'}`);
 }
 function setBusy(busy){$('fetch-button').disabled=busy;$('fetch-top').disabled=busy;$('cancel-button').hidden=!busy;}
@@ -36,21 +77,70 @@ function chart(container,series,kind,loaded=true){
   const quantity=state.quantity;
   const chunks=series.map((s,i)=>({series:s,colour:colours[i%colours.length],segments:seriesSegments(s.observations,quantity,kind)}));
   const points=chunks.flatMap(c=>c.segments.flat());
+  if(kind==='realtime')$('inspector').hidden=!points.length;
   container.replaceChildren();
   if(!loaded){container.append(text('p','Not loaded yet. Fetch this station, or find its archive dates above to choose suitable years.','empty'));return;}
   if(!points.length){container.append(text('p',kind==='daily'?'No archived values for this measurement in the selected years. Choose earlier years or another measurement.':'No recent values for this measurement in the captured period. Historical records may still be available.','empty'));return;}
-  const width=850,height=265,left=60,right=18,top=18,bottom=40,plotW=width-left-right,plotH=height-top-bottom;
+  const width=Math.max(240,Math.min(1020,container.clientWidth));
+  const height=width<520?196:255,left=60,right=16,top=12,bottom=34,plotW=width-left-right,plotH=height-top-bottom;
   const minX=kind==='daily'?Date.UTC(2000,0,1):points.reduce((v,p)=>Math.min(v,p.x),Infinity);
   let maxX=kind==='daily'?Date.UTC(2000,11,31):points.reduce((v,p)=>Math.max(v,p.x),-Infinity);if(maxX===minX)maxX+=3600000;
   let minY=points.reduce((v,p)=>Math.min(v,p.y),Infinity),maxY=points.reduce((v,p)=>Math.max(v,p.y),-Infinity);
   const pad=(maxY-minY||Math.abs(maxY)*.05||1)*.12;minY-=pad;maxY+=pad;if(quantity==='discharge'&&minY<0)minY=0;
   const x=v=>left+(v-minX)/(maxX-minX)*plotW,y=v=>top+(maxY-v)/(maxY-minY)*plotH;
   const svg=svgElement('svg',{viewBox:`0 0 ${width} ${height}`,role:'img','aria-label':`${quantity==='level'?'Water level in metres':'Discharge in cubic metres per second'}; ${kind==='daily'?'daily means aligned by month and day':'recent observations in UTC'}. See observation table below.`});
-  for(let i=0;i<5;i++){const val=minY+(maxY-minY)*i/4,yy=y(val);svg.append(svgElement('line',{x1:left,x2:width-right,y1:yy,y2:yy,stroke:'#e2e7db','stroke-dasharray':'3 5'}));svg.append(svgElement('text',{x:left-10,y:yy+4,'text-anchor':'end',fill:'#6f7f6f','font-size':11,'font-family':'system-ui'},pretty(val)));}
-  const ticks=kind==='daily'?[0,3,6,9,11].map(m=>Date.UTC(2000,m,1)):Array.from({length:5},(_,i)=>minX+(maxX-minX)*i/4);
-  for(const tick of ticks){const d=new Date(tick);const label=kind==='daily'?d.toLocaleDateString('en',{month:'short',timeZone:'UTC'}):d.toLocaleDateString('en-CA',{month:'short',day:'numeric',timeZone:'UTC'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'UTC'});svg.append(svgElement('text',{x:x(tick),y:height-13,'text-anchor':tick===minX?'start':tick===maxX?'end':'middle',fill:'#6f7f6f','font-size':10,'font-family':'system-ui'},label));}
+  for(let i=0;i<5;i++){const val=minY+(maxY-minY)*i/4,yy=y(val);svg.append(svgElement('line',{x1:left,x2:width-right,y1:yy,y2:yy,stroke:'#e2e7db','stroke-dasharray':'3 5'}));svg.append(svgElement('text',{x:left-10,y:yy+4,'text-anchor':'end',fill:'#405b65','font-size':11,'font-family':'system-ui'},pretty(val)));}
+  const count=width<450?2:width<700?3:5;
+  const ticks=kind==='daily'?(width<450?[0,4,8,11]:[0,3,6,9,11]).map(m=>Date.UTC(2000,m,1)):Array.from({length:count},(_,i)=>minX+(maxX-minX)*i/(count-1));
+  for(const tick of ticks){const d=new Date(tick);const label=kind==='daily'?d.toLocaleDateString('en',{month:'short',timeZone:'UTC'}):d.toLocaleDateString('en-CA',{month:'short',day:'numeric',timeZone:'UTC'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'UTC'});svg.append(svgElement('text',{x:x(tick),y:height-13,'text-anchor':tick===minX?'start':tick===ticks.at(-1)?'end':'middle',fill:'#405b65','font-size':11,'font-family':'system-ui'},label));}
   for(const c of chunks)for(const segment of c.segments){if(segment.length===1){svg.append(svgElement('circle',{cx:x(segment[0].x),cy:y(segment[0].y),r:2.5,fill:c.colour}));continue;}svg.append(svgElement('path',{d:segment.map((p,i)=>`${i?'L':'M'}${x(p.x).toFixed(2)},${y(p.y).toFixed(2)}`).join(' '),fill:'none',stroke:c.colour,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));}
   container.append(svg);
+  if(kind==='realtime')inspectRecent(svg,series[0],points,x,y,top,height-bottom);
+}
+function inspectRecent(svg,series,points,x,y,top,baseline){
+  const range=$('reading'), quantity=state.quantity;
+  const units=quantity==='level'?'m':'m³/s';
+  const readings=new Map(series.observations.map(r=>[r.at,r]));
+  const line=svgElement('line',{stroke:'#a13e1f','stroke-width':1.5,'stroke-dasharray':'3 3',y1:top,y2:baseline});
+  const mark=svgElement('circle',{r:5.5,fill:'#af411e',stroke:'white','stroke-width':2});
+  svg.append(line,mark);
+  const peak=points.reduce((best,p,i)=>p.y>points[best].y?i:best,0);
+  const last=points.length-1;
+  range.max=String(last);
+  range.disabled=!last;
+  $('recent-source').href=safeSource(series.source);
+  function show(index){
+    const point=points[index], qualifier=readings.get(point.at)[quantity+'Symbol'];
+    const value=pretty(point.y)+' '+units;
+    const stamp=time(point.at)+(qualifier?' · '+qualifier:'');
+    $('measurement').replaceChildren(text('strong',value),text('span',stamp));
+    range.value=String(index);
+    range.setAttribute('aria-valuetext',value+' · '+stamp);
+    for(const key of ['x1','x2'])line.setAttribute(key,x(point.x));
+    mark.setAttribute('cx',x(point.x));
+    mark.setAttribute('cy',y(point.y));
+    $('peak').setAttribute('aria-pressed',String(index===peak));
+    $('last').setAttribute('aria-pressed',String(index===last));
+  }
+  range.oninput=()=>show(Number(range.value));
+  $('peak').onclick=()=>show(peak);
+  $('last').onclick=()=>show(last);
+  svg.onclick=event=>{
+    const position=new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse()).x;
+    show(points.reduce((best,p,i)=>Math.abs(x(p.x)-position)<Math.abs(x(points[best].x)-position)?i:best,0));
+  };
+  show(last);
+}
+function drawGraphs(entry,preserve=false){
+  const position=Number($('reading').value);
+  const recent=entry?.series.find(s=>s.kind==='realtime');
+  const history=entry?.series.filter(s=>s.kind==='daily')||[];
+  chart($('recent-chart'),recent?[recent]:[],'realtime',Boolean(entry));
+  chart($('history-chart'),history,'daily',Boolean(entry));
+  if(preserve&&!$('inspector').hidden){
+    $('reading').value=position;
+    $('reading').dispatchEvent(new Event('input'));
+  }
 }
 function metric(id,dateId,series,quantity,unit){const row=latest(series,quantity);const node=$(id);node.replaceChildren(text('span',''));node.textContent=row?pretty(row[quantity]):'—';node.append(text('small',unit));$(dateId).textContent=row?time(row.at)+(row[quantity+'Symbol']?` · ${row[quantity+'Symbol']}`:''):'No recent value in this capture';}
 function render(){
@@ -64,7 +154,7 @@ function render(){
   const recent=entry?.series.find(s=>s.kind==='realtime');const history=entry?.series.filter(s=>s.kind==='daily')||[];
   metric('latest-level','level-date',recent,'level','m');metric('latest-discharge','discharge-date',recent,'discharge','m³/s');
   $('datum-note').textContent=`Datum: ${station.datum||'not supplied'}. Levels belong to this gauge.`;
-  chart($('recent-chart'),recent?[recent]:[],'realtime',Boolean(entry));chart($('history-chart'),history,'daily',Boolean(entry));
+  drawGraphs(entry);capturedStations();
   if(!entry){$('level-date').textContent='Not loaded yet';$('discharge-date').textContent='Not loaded yet';}
   const count=recent?.observations.filter(p=>finite(p[state.quantity])).length||0;
   $('recent-summary').textContent=!entry?'Selecting a station searches the catalogue only. No observations have been requested for this station.':count?`${count.toLocaleString()} ${state.quantity==='level'?'water-level':'discharge'} readings · time axis in UTC. Breaks indicate missing values or intervals longer than 2 hours. These are unit readings, not daily averages.`:'No recent series to display. A closed station or a missing measurement can still have historical data.';
@@ -133,7 +223,7 @@ async function renderRevision(){
   }catch(error){if(seq===comparisonSequence)$('revision-status').textContent=`Comparison unavailable: ${error.message}`;}
 }
 function download(content,name,type){const link=document.createElement('a');const url=URL.createObjectURL(new Blob([content],{type}));link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-$('station-query').addEventListener('input',()=>{state.shown=25;renderStations();});$('province').addEventListener('change',()=>{state.shown=25;renderStations();});$('more-stations').addEventListener('click',()=>{state.shown+=50;renderStations();});
+$('station-query').addEventListener('input',()=>{state.shown=25;$('station-options').open=true;renderStations();});$('province').addEventListener('change',()=>{state.shown=25;$('station-options').open=true;renderStations();});$('more-stations').addEventListener('click',()=>{state.shown+=50;renderStations();});
 $('level-tab').addEventListener('click',()=>setQuantity('level'));$('discharge-tab').addEventListener('click',()=>setQuantity('discharge'));
 function setQuantity(quantity){state.quantity=quantity;$('level-tab').setAttribute('aria-pressed',String(quantity==='level'));$('discharge-tab').setAttribute('aria-pressed',String(quantity==='discharge'));render();}
 $('table-series').addEventListener('change',()=>{state.rows=100;renderTable();});$('more-rows').addEventListener('click',()=>{state.rows+=100;renderTable();});
@@ -174,4 +264,10 @@ async function init(){
     status(age>2?'This retained capture is over two days old. Fetch this station for a fresh lookup.':'Ready from retained source data. Search any station or change the years to explore.');
   }catch(error){status(`Could not load the retained data: ${error.message} Try reloading the page.`,true);}
 }
+let lastWidth=0;
+new ResizeObserver(entries=>{
+  const width=entries[0].contentRect.width;
+  if(width!==lastWidth&&state.selected)drawGraphs(currentEntry(),true);
+  lastWidth=width;
+}).observe($('recent-chart'));
 init();
