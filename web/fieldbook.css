@@ -116,3 +116,31 @@ input,select{font-size:1rem;padding:.5rem}
  .fetch-panel form{display:block}
  .years{margin-top:.55rem}
 }
+
+/* The two daily means share a zero baseline at each step. */
+#flow-replay{background:#fffefa;border:1px solid var(--line);margin:12px 0;padding:clamp(14px,2vw,25px);display:grid;grid-template-columns:4fr 6fr;gap:12px 4%;border-radius:12px;scroll-margin-top:10px}
+#flow-place{margin:0;color:#206161;letter-spacing:.09em;font-size:.74rem}
+#flow-title{font:normal clamp(1.6rem,2.6vw,2.25rem)/1.1 Georgia,serif;margin:9px 0;letter-spacing:-.035em}
+#flow-result{font-size:1rem;line-height:1.4;margin:.6rem 0 1rem}
+.flow-actions,#flow-steps{display:flex;gap:6px;flex-wrap:wrap}
+#flow-replay button{font-size:.875rem;min-height:40px}
+#flow-steps button{flex:1;padding:.45rem .2rem;color:var(--ink);border:1px solid var(--line);border-radius:7px;background:#edf3ef;font-weight:bold}
+#flow-steps button[aria-pressed=true]{background:#123a47;color:white}
+#flow-readings{font-variant-numeric:tabular-nums;margin:.55rem 0}
+#flow-readings>div{display:grid;grid-template-columns:8em minmax(0,1fr) 7em 4.5em;align-items:center;gap:8px;font-size:.87rem}
+#flow-readings :is(button,a){font-weight:bold;text-underline-offset:3px;color:#175569;text-align:right}
+#flow-readings button{padding:0;border:none;background:none;text-decoration:underline}
+.flow-track{background:#e4eeed;height:18px;border-radius:3px;overflow:hidden}
+.flow-track div{height:100%;background:#106b7b}
+#flow-readings>div+div .flow-track div{background:repeating-linear-gradient(120deg,#b74e22 0 6px,#cd6737 6px 10px)}
+#flow-replay .flow-note,#flow-replay details{font-size:.83rem;line-height:1.45;color:var(--muted);margin:.2rem 0}
+#flow-replay details{grid-column:1/-1}
+#flow-replay summary{cursor:pointer;color:var(--deep);font-weight:bold}
+#flow-replay details p{max-width:90ch;margin:.6rem 0}
+#observation-rows tr:focus{background:#ffedbb;outline:2px solid #9a441d;outline-offset:-2px}
+@media(max-width:900px){
+  #flow-replay{grid-template-columns:1fr}
+  #flow-readings>div{grid-template-columns:1fr auto auto;gap:0 12px}
+  .flow-track{grid-area:2/1/3/4;height:12px}
+  #flow-readings>div+div{margin-top:5px}
+}

@@ -1,3 +1,4 @@
+import {flowReplay, initialFlow} from './flow-replay.mjs';
 import {stationQuery,pretty,finite,validateReceipt,latest,seriesSegments,revisions,toCSV,safeSource} from './model.mjs';
 import {getJSON,fetchReceipt,createArchiveLookup} from './service.mjs?v=archive-dates-1';
 const $ = id => document.getElementById(id);
@@ -46,7 +47,13 @@ function capturedStations(){
     button.type='button';
     button.title=titleCase(station.name)+' · '+station.id;
     button.setAttribute('aria-pressed',String(station.id===state.selected.id));
-    button.onclick=()=>selectStation(station);
+    button.onclick=()=>{
+      selectStation(station);
+      if(narrow.matches && !$('flow-replay').hidden){
+        holder.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+        holder.scrollIntoView({block:'start'});
+      }
+    };
     holder.append(button);
     if(focused && station.id===state.selected.id)button.focus({preventScroll:true});
   }
@@ -164,6 +171,17 @@ function render(){
   const previousValue=$('table-series').value;$('table-series').replaceChildren(...(entry?.series||[]).map((s,i)=>option(String(i),s.kind==='daily'?`${s.label} · daily means`:'Recent · unit readings')));
   if([...$('table-series').options].some(o=>o.value===previousValue))$('table-series').value=previousValue;
   renderTable();renderRevision();renderCoverage();updatePeriods();
+  flowReplay(entry,$('capture-select').value,titleCase(station.name),observation=>{
+    $('table-series').value=String(entry.series.indexOf(observation.series));
+    state.rows=observation.series.observations.length;
+    renderTable();
+    const row=[...$('observation-rows').rows].find(r=>r.cells[0].textContent===observation.at);
+    if(row){
+      row.tabIndex=-1;
+      row.focus({preventScroll:true});
+      row.scrollIntoView({block:'center'});
+    }
+  });
 }
 function updatePeriods(){
   $('chosen-periods').textContent=`Past ${$('recent-days').value} days · years ${$('year-a').value} / ${$('year-b').value}`;
@@ -258,8 +276,10 @@ async function init(){
     $('recent-days').value=String(config.realtimeDays);if(!$('recent-days').value){$('recent-days').append(option(String(config.realtimeDays),`Past ${config.realtimeDays} days`));$('recent-days').value=String(config.realtimeDays);}
     $('year-a').value=config.historicalYears[0];$('year-b').value=config.historicalYears[1]||config.historicalYears[0]-1;for(const id of ['year-a','year-b'])$(id).max=String(new Date().getUTCFullYear());
     state.selected=catalogue.stations.find(s=>s.id===config.defaultStation)||catalogue.stations[0];
-    if(index.captures.length)state.receipt=await loadCapture(index.captures[0].file);
-    updateCaptureOptions(index.captures[0]?.file||'');renderStations();render();
+    const capture=index.captures.find(c=>c.file===initialFlow.file && c.stationIds.includes(initialFlow.station)) || index.captures[0];
+    if(capture)state.receipt=await loadCapture(capture.file);
+    if(capture && capture.file===initialFlow.file)state.selected=state.receipt.stations.find(e=>e.station.id===initialFlow.station)?.station || state.selected;
+    updateCaptureOptions(capture?.file||'');renderStations();render();
     const age=state.receipt?(Date.now()-Date.parse(state.receipt.capturedAt))/86400000:Infinity;
     status(age>2?'This retained capture is over two days old. Fetch this station for a fresh lookup.':'Ready from retained source data. Search any station or change the years to explore.');
   }catch(error){status(`Could not load the retained data: ${error.message} Try reloading the page.`,true);}

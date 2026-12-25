@@ -139,6 +139,21 @@ def main():
                 page.locator('.station-choice').click()
                 expect(page.locator('#station-title')).to_contain_text('Nicomekl')
                 expect(page.locator('#station-options')).to_have_js_property('open',False)
+                replay = f'http://127.0.0.1:{server.server_port}/riverpulse/?flow=08MH155.2024-08-26.2024-10-16.0&capture=captures%2F20261225T164929Z-9dd44b6c.json#flow-replay'
+                page.goto(replay)
+                expect(page.locator('#flow-readings button')).to_have_text(['1.23 m³/s','1.23 m³/s'])
+                page.click('#flow-next')
+                expect(page.locator('#flow-readings button')).to_have_text(['3.89 m³/s','0.915 m³/s'])
+                page.locator('#flow-steps button').last.click()
+                expect(page.locator('#flow-result')).to_contain_text('103 times')
+                direct = page.locator('#flow-link').get_attribute('href')
+                page.click('#flow-other')
+                expect(page.locator('#flow-index')).to_contain_text('Pair 2 of')
+                page.goto(direct)
+                expect(page.locator('#flow-result')).to_contain_text('103 times')
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                page.locator('#flow-readings button').last.click()
+                expect(page.locator('#observation-rows tr:focus')).to_contain_text('2024-10-19')
                 assert not errors,errors
                 assert not dialogs,dialogs
                 browser.close()

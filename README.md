@@ -3,7 +3,8 @@
 A public Canadian hydrometric field notebook for [CoolCode.ca](https://coolcode.ca/riverpulse/). Search ECCC's station catalogue for Canada and selected cross-border gauges, fetch any gauge's recent observations, compare archived years, and keep dated receipts with source queries and qualifiers.
 
 <!-- coolcode:guide -->
-River Pulse starts with real captures for the Nicomekl River in Langley, the Fraser River at Hope and the Sackville River at Bedford. Search a station name or ECCC number, choose recent days and two comparison years, then select **Fetch this station**. For a closed gauge or empty period, select **Find archive dates**, then **Use available years** and **Fetch this station**. This checks actual measured records, so a historical gauge does not leave you guessing which years to try. Switch between discharge (m³/s) and water level (metres at that gauge's datum). Recent unit observations and historical daily means have separate charts; gaps stay empty.
+On the Nicomekl in Langley, two days in 2024 both averaged 1.23 cubic metres per second. Step forward one day, then three. The lead changes hands. Select a reading to find its date in the observation table or switch to the Sackville River in Bedford.
+For a different gauge, search by station name or ECCC number. Choose **Find archive dates** and **Use available years** for a closed station, then **Fetch this station**.
 
 Save a JSON receipt to reopen later, export the station's observations as CSV, or import a receipt into the current tab. Dated published captures can be compared for changed values and qualifiers at overlapping observation times. A first capture establishes a record; it does not invent earlier history. Use the linked official station for source context. Water levels are not comparable flood-risk scores across stations.
 
@@ -14,6 +15,12 @@ Choose Urula in Norway and compare two years of daily discharge. Jump to the pea
 In New South Wales, select a month to compare storage at Carcoar, Burrendong and Burrinjuck with the same month a year earlier. Switch between the percentage of accessible capacity and megalitres to see how dam size changes the comparison.
 
 <!-- /coolcode:guide -->
+
+## Three days down the river
+
+[Replay two starts at 203 Street](https://coolcode.ca/riverpulse/?flow=08MH155.2024-08-26.2024-10-16.0&capture=captures%2F20261225T164929Z-9dd44b6c.json#flow-replay). The [December 25 capture](web/data/captures/20261225T164929Z-9dd44b6c.json) includes ECCC daily means retrieved December 23. In the [original 2024 series](https://api.weather.gc.ca/collections/hydrometric-daily-mean/items?STATION_NUMBER=08MH155&datetime=2024-01-01%2F2024-12-31&limit=366&sortby=DATE&f=json), check DATE and DISCHARGE. August 26 and October 16 both average 1.23 m³/s. A day later August leads 3.89 to 0.915. By day three October leads 41.3 to 0.401, about 103 times the August rate. These are daily averages at one gauge. They cannot identify a cause.
+
+The replay searches each published gauge’s daily series in the selected capture. It compares non-overlapping four-day runs starting with identical stored discharge, excludes duplicates, missing days, non-positive readings and flow flags, and ranks differing finishes by larger divided by smaller on day three. Each step rescales both bars together. Press a value to inspect the row. **Link to this day** includes the capture, gauge, two start dates and offset. Live queries and private imports stay outside this feature. Change the default station or years in web/config.json and collect as described below to expand the available matches.
 
 ## What is implemented
 
