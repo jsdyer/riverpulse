@@ -8,7 +8,8 @@ const date = iso => new Date(iso+'T00:00:00Z').toLocaleDateString('en-CA',
 const steps = ['Start','Day 1','Day 2','Day 3'];
 const query = new URLSearchParams(location.search);
 const [station,first,second,step] = (query.get('flow') || '').split('.');
-export const initialFlow = {station, file:query.get('capture')};
+const requested = query.get('capture') || '';
+export const initialFlow = {station, file:requested.startsWith('captures/') ? requested : 'captures/'+requested};
 let lastEntry, lastFile, initial = true;
 
 export function flowReplay(entry,file,stationName,openRow) {
@@ -36,8 +37,13 @@ export function flowReplay(entry,file,stationName,openRow) {
   $('flow-other').hidden = pairs.length===1;
   $('flow-other').onclick = () => {index=(index+1)%pairs.length;day=0;draw();};
   $('flow-first').onclick = () => {index=day=0;draw();};
+  const picker = $('flow-pair');
+  picker.replaceChildren(...pairs.map(({runs},i) => new Option(
+    (i+1)+' · '+runs.map(run=>date(run[0].at)).join(' / '),String(i))));
+  picker.onchange = () => {index=Number(picker.value);day=0;draw();};
   $('flow-place').textContent = stationName+' · '+entry.station.id;
   function draw() {
+    picker.value = String(index);
     const pair = pairs[index];
     const visible = pair.runs.map(r => r[day]);
     const values = visible.map(o=>o.discharge);
@@ -62,7 +68,7 @@ export function flowReplay(entry,file,stationName,openRow) {
       value.onclick = () => openRow(o);
       const source = document.createElement('a');
       source.href = safeSource(o.series.source);
-      source.textContent = 'ECCC ↗';
+      source.textContent = 'ECCC';
       source.setAttribute('aria-label','ECCC daily records for '+o.at+' · '+entry.station.id);
       line.append(stamp,track,value,source);
       return line;
@@ -77,7 +83,7 @@ export function flowReplay(entry,file,stationName,openRow) {
     $('flow-dates').textContent = 'Starts on '+pair.runs.map(r=>date(r[0].at)).join(' and ')+'.';
     const link = new URL(location.pathname,location.origin);
     link.searchParams.set('flow',[entry.station.id,pair.key,day].join('.'));
-    link.searchParams.set('capture',file);
+    link.searchParams.set('capture',file.slice('captures/'.length));
     link.hash='flow-replay';
     $('flow-link').href = link.href;
     $('flow-file').href = 'data/'+file;

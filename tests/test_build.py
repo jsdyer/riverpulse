@@ -31,7 +31,7 @@ class BuildTests(unittest.TestCase):
         self.assertNotIn('<img', page)
         self.assertNotIn('{{', page)
         self.assertIn('href="./style.css?v=archive-dates-1"', page)
-        self.assertIn('src="app.mjs?v=flow-1"', page)
+        self.assertIn('src="app.mjs?v=flow-2"', page)
         self.assertFalse((self.root / "dist/private.txt").exists())
         self.assertTrue((self.root / "dist/.nojekyll").exists())
 

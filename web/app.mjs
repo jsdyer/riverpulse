@@ -1,4 +1,4 @@
-import {flowReplay, initialFlow} from './flow-replay.mjs';
+import {flowReplay, initialFlow} from './flow-replay.mjs?v=2';
 import {stationQuery,pretty,finite,validateReceipt,latest,seriesSegments,revisions,toCSV,safeSource} from './model.mjs';
 import {getJSON,fetchReceipt,createArchiveLookup} from './service.mjs?v=archive-dates-1';
 const $ = id => document.getElementById(id);
