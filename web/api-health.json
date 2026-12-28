@@ -2,19 +2,19 @@
   {
     "key": "NVE_HYDAPI_KEY",
     "status": "ok",
-    "checkedAt": "2026-12-27T16:36:23Z",
-    "lastSuccessAt": "2026-12-27T16:36:23Z"
+    "checkedAt": "2026-12-28T11:52:22Z",
+    "lastSuccessAt": "2026-12-28T11:52:22Z"
   },
   {
     "key": "NSW_WATER_API_KEY",
     "status": "ok",
-    "checkedAt": "2026-12-27T16:36:23Z",
-    "lastSuccessAt": "2026-12-27T16:36:23Z"
+    "checkedAt": "2026-12-28T11:52:22Z",
+    "lastSuccessAt": "2026-12-28T11:52:22Z"
   },
   {
     "key": "NSW_WATER_API_SECRET",
     "status": "ok",
-    "checkedAt": "2026-12-27T16:36:23Z",
-    "lastSuccessAt": "2026-12-27T16:36:23Z"
+    "checkedAt": "2026-12-28T11:52:22Z",
+    "lastSuccessAt": "2026-12-28T11:52:22Z"
   }
 ]
